@@ -159,3 +159,72 @@ class DetalleVenta(models.Model):
 
     def __str__(self):
         return f'{self.producto or self.servicio} x {self.cantidad}'
+
+
+
+# Pedido que hace un cliente desde el catálogo
+class Pedido(models.Model):
+    ESTADOS = [
+        ('pendiente', 'Pendiente'),
+        ('confirmado', 'Confirmado'),
+        ('entregado', 'Entregado'),
+        ('cancelado', 'Cancelado'),
+    ]
+
+    fecha = models.DateTimeField(auto_now_add=True)
+    # El cliente no necesita cuenta
+    nombre_cliente = models.CharField(max_length=100)
+    telefono = models.CharField(max_length=20)
+    # Autorización para el tratamiento de datos personales
+    autorizacion_datos = models.BooleanField(default=False)
+    # Todo pedido nuevo empieza como pendiente
+    estado = models.CharField(
+        max_length=20,
+        choices=ESTADOS,
+        default='pendiente'
+    )
+    total = models.PositiveIntegerField(default=0)
+    # Queda vacío hasta que el pedido se entrega y se cobra
+    venta = models.OneToOneField(
+        Venta,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='pedido'
+    )
+
+    def __str__(self):
+        return f'Pedido #{self.pk} - {self.nombre_cliente}'
+
+
+# Cada producto de un pedido
+class DetallePedido(models.Model):
+    pedido = models.ForeignKey(
+        Pedido,
+        on_delete=models.CASCADE,
+        related_name='detalles'
+    )
+    # Los pedidos solo llevan productos, no servicios
+    producto = models.ForeignKey(
+        Producto,
+        on_delete=models.PROTECT
+    )
+    cantidad = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
+    # 1 = unidad; 2 o más = tamaño del paquete
+    unidades_por_presentacion = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)]
+    )
+    # Precio del momento del pedido
+    precio_aplicado = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
+
+    @property
+    def subtotal(self):
+        return self.cantidad * self.precio_aplicado
+
+    def __str__(self):
+        return f'{self.producto} x {self.cantidad}'
