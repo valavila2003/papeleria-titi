@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 
 # Modelo para agrupar los productos
@@ -28,7 +30,6 @@ class Servicio(models.Model):
 
 # Modelo para los artículos que manejan stock
 class Producto(models.Model):
-    # Cada producto pertenece a una categoría.
     # PROTECT: no deja borrar una categoría que tenga productos
     categoria = models.ForeignKey(
         Categoria,
@@ -78,3 +79,83 @@ class PresentacionPaquete(models.Model):
 
     def __str__(self):
         return f'{self.producto} - paquete de {self.unidades}'
+
+
+# Datos generales de una venta
+class Venta(models.Model):
+    # Opciones: (valor que se guarda, texto que se muestra)
+    MEDIOS_PAGO = [
+        ('efectivo', 'Efectivo'),
+        ('transferencia', 'Transferencia'),
+    ]
+
+    # La fecha y hora se guardan solas al crear la venta
+    fecha = models.DateTimeField(auto_now_add=True)
+    # Usuaria que registró la venta
+    vendedora = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='ventas'
+    )
+    medio_pago = models.CharField(max_length=20, choices=MEDIOS_PAGO)
+    total = models.PositiveIntegerField(default=0)
+    # Una venta anulada no se borra, solo se marca
+    anulada = models.BooleanField(default=False)
+    fecha_anulacion = models.DateTimeField(null=True, blank=True)
+    motivo_anulacion = models.CharField(max_length=200, blank=True)
+
+    def __str__(self):
+        return f'Venta #{self.pk}'
+
+
+# Cada renglón de una venta
+class DetalleVenta(models.Model):
+    venta = models.ForeignKey(
+        Venta,
+        on_delete=models.PROTECT,
+        related_name='detalles'
+    )
+    # Cada renglón tiene un producto O un servicio
+    producto = models.ForeignKey(
+        Producto,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True
+    )
+    servicio = models.ForeignKey(
+        Servicio,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True
+    )
+    cantidad = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
+    # 1 = unidad o servicio; 2 o más = tamaño del paquete
+    unidades_por_presentacion = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)]
+    )
+    # Precio del momento de la venta (por unidad, paquete u hoja)
+    precio_aplicado = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
+
+    class Meta:
+        # La base de datos exige un producto o un servicio, no ambos
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(producto__isnull=False, servicio__isnull=True)
+                    | Q(producto__isnull=True, servicio__isnull=False)
+                ),
+                name='detalle_venta_producto_o_servicio'
+            )
+        ]
+
+    @property
+    def subtotal(self):
+        return self.cantidad * self.precio_aplicado
+
+    def __str__(self):
+        return f'{self.producto or self.servicio} x {self.cantidad}'
