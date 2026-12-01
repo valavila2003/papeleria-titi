@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inicio - Papelería Titi</title>
+</head>
+<body>
+    <h1>Papelería Titi</h1>
+    <p>Hola, {{ user.username }}</p>
+    <p>Rol: {{ rol|default:"Sin rol asignado" }}</p>
+
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Cerrar sesión</button>
+    </form>
+</body>
+</html>
