@@ -1,18 +1,51 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Inicio - Papelería Titi</title>
-</head>
-<body>
-    <h1>Papelería Titi</h1>
-    <p>Hola, {{ user.username }}</p>
-    <p>Rol: {{ rol|default:"Sin rol asignado" }}</p>
+{% extends 'tienda/base.html' %}
 
-    <form method="post" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit">Cerrar sesión</button>
-    </form>
-</body>
-</html>
+{% block titulo %}Inicio - Papelería Titi{% endblock %}
+
+{% block contenido %}
+<h1>Hola, {{ user.username }}</h1>
+<p class="subtitulo">Resumen del día</p>
+
+<section class="tarjetas">
+    <div class="tarjeta t-ventas">
+        <div class="titulo">Ventas de hoy</div>
+        <div class="numero">${{ total_hoy|floatformat:"0g" }}</div>
+        <div class="detalle">{{ num_ventas }} venta{{ num_ventas|pluralize }}</div>
+    </div>
+    <div class="tarjeta t-bajo">
+        <div class="titulo">Stock bajo</div>
+        <div class="numero">{{ num_bajo }}</div>
+        <div class="detalle">Menos de 5 unidades</div>
+    </div>
+    <div class="tarjeta t-agotado">
+        <div class="titulo">Agotados</div>
+        <div class="numero">{{ num_agotados }}</div>
+        <div class="detalle">Sin stock</div>
+    </div>
+    <div class="tarjeta t-pedidos">
+        <div class="titulo">Pedidos pendientes</div>
+        <div class="numero">{{ num_pedidos }}</div>
+        <div class="detalle">Por confirmar</div>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Alertas de stock</h2>
+    {% if alertas %}
+    <ul class="alertas">
+        {% for producto in alertas %}
+        <li>
+            <span>{{ producto.nombre }} · {{ producto.stock }} unidad{{ producto.stock|pluralize:"es" }}</span>
+            {% if producto.stock == 0 %}
+                <span class="etiqueta agotado">Agotado</span>
+            {% else %}
+                <span class="etiqueta bajo">Stock bajo</span>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+        <p class="vacio">No hay productos con stock bajo. 🎉</p>
+    {% endif %}
+</section>
+{% endblock %}

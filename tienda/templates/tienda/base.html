@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Papelería Titi{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'tienda/css/estilos.css' %}">
+</head>
+<body>
+<div class="app">
+    <aside class="menu">
+        <div class="menu-marca">
+            <img src="{% static 'tienda/img/monito-titi.png' %}" alt="Monito de Papelería Titi">
+            <span>Papelería Titi</span>
+        </div>
+
+        <nav>
+            <a href="{% url 'inicio' %}" class="{% if request.resolver_match.url_name == 'inicio' %}activo{% endif %}">Inicio</a>
+            <span class="pronto">Inventario</span>
+            <span class="pronto">Ventas</span>
+            <span class="pronto">Pedidos</span>
+        </nav>
+
+        <div class="menu-usuario">
+            <strong>{{ user.username }}</strong>
+            <small>{{ rol|default:"Sin rol asignado" }}</small>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-salir">Cerrar sesión</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="contenido">
+        {% block contenido %}{% endblock %}
+    </main>
+</div>
+</body>
+</html>

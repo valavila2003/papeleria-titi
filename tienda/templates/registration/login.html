@@ -1,19 +1,37 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Iniciar sesión - Papelería Titi</title>
+    <link rel="stylesheet" href="{% static 'tienda/css/estilos.css' %}">
 </head>
 <body>
-    <h1>Papelería Titi</h1>
-    <h2>Iniciar sesión</h2>
+<div class="login-fondo">
+    <div class="login-tarjeta">
+        <img src="{% static 'tienda/img/logo-titi.png' %}" alt="Logo de Papelería Titi">
+        <h1>Papelería Titi</h1>
+        <h2>Iniciar sesión</h2>
 
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <input type="hidden" name="next" value="{{ next }}">
-        <button type="submit">Entrar</button>
-    </form>
+        {% if form.errors %}
+            <p class="error">Usuario o contraseña incorrectos.</p>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="campo">
+                <label for="id_username">Usuario</label>
+                {{ form.username }}
+            </div>
+            <div class="campo">
+                <label for="id_password">Contraseña</label>
+                {{ form.password }}
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="btn-principal">Ingresar</button>
+        </form>
+    </div>
+</div>
 </body>
 </html>
